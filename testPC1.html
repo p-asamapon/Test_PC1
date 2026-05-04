@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Industrial Machine Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <style>
+        body {
+            background-color: #0f0f13;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        .header { text-align: center; margin-bottom: 30px; }
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            max-width: 1200px;
+            margin: auto;
+        }
+        .card {
+            background-color: #1c1c24;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border: 1px solid #333;
+        }
+        canvas { width: 100% !important; height: 400px !important; }
+        h2 { color: #00d4ff; margin-top: 0; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🏭 Machine Performance Monitor</h1>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="card">
+            <h2>Production Trend (Real-time)</h2>
+            <canvas id="prodChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // CSV URL (Modified to output CSV format)
+        const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQr2WemsPH0fuaVereOCwm4lj712QEdpRPYn_YqNA4bhQw7i4PNv8NPKgyC80IWUfejBr1uSAj0mt-m/pub?output=csv';
+
+        async function fetchData() {
+            const response = await fetch(csvUrl);
+            const csvText = await response.text();
+            
+            Papa.parse(csvText, {
+                header: true,
+                dynamicTyping: true,
+                complete: function(results) {
+                    renderChart(results.data);
+                }
+            });
+        }
+
+        function renderChart(data) {
+            // Group data by VarName
+            const machines = [...new Set(data.map(d => d.VarName))];
+            const datasets = machines.map((name, index) => {
+                const machineData = data.filter(d => d.VarName === name);
+                return {
+                    label: name,
+                    data: machineData.map(d => ({ x: new Date(d.Time_ms), y: d.VarValue })),
+                    borderColor: `hsl(${index * 45}, 70%, 60%)`,
+                    backgroundColor: `hsla(${index * 45}, 70%, 60%, 0.2)`,
+                    tension: 0.3
+                };
+            });
+
+            const ctx = document.getElementById('prodChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: { datasets: datasets },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: { type: 'time', time: { unit: 'second' }, grid: { color: '#333' }, ticks: { color: '#aaa' } },
+                        y: { grid: { color: '#333' }, ticks: { color: '#aaa' } }
+                    },
+                    plugins: { legend: { labels: { color: '#fff' } } }
+                }
+            });
+        }
+
+        fetchData();
+    </script>
+</body>
+</html>
